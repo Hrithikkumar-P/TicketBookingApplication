@@ -47,7 +47,7 @@ public class EventController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<EventResponseDto> update(@PathVariable Long id, @Valid EventRequestDto request){
+    public ResponseEntity<EventResponseDto> update(@PathVariable Long id, @Valid @RequestBody EventRequestDto request){
         return ResponseEntity.ok(eventService.update(id,request));
     }
 

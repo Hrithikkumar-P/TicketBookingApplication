@@ -12,7 +12,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = FutureByHoursValidator.class)
 public @interface FutureByHours {
-    String message() default "Must br at least {hours} in the future";
+    String message() default "Must be at least {hours} in the future";
 
     int hours() default 24;
 
