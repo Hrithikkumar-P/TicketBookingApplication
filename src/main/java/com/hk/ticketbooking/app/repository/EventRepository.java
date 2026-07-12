@@ -1,11 +1,14 @@
-package com.hk.ticketbooking.app.repository;
+package repository;
 
+import com.hk.ticketbooking.app.dto.EventSummaryDto;
 import com.hk.ticketbooking.app.model.Event;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
-import java.util.List;
+import java.time.LocalDateTime;
+import java.util.List;com.hk.ticketbooking.app.
 
 public interface EventRepository extends JpaRepository<Event, Long>, JpaSpecificationExecutor<Event> {
 
@@ -16,4 +19,12 @@ public interface EventRepository extends JpaRepository<Event, Long>, JpaSpecific
     @Query("SELECT DISTINCT e FROM Event e LEFT JOIN FETCH e.seats")
     List<Event> findAllWithSeats();
 
+    @Query("SELECT e from Event e WHERE LOWER(e.venue) LIKE LOWER(CONCAT('%', :keyword, '%'))")
+    List<Event> searchByVenueKeyword(@Param("keyword") String keyword);
+
+    @Query("SELECT e FROM Event e WHERE e.eventDate BETWEEN :from AND :to ORDER BY e.eventDate ASC")
+    List<Event> findUpcomingBetween(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
+
+    @Query("SELECT new com.hk.ticketbooking.app.dto.EventSummaryDto(e.id, e.name, e.city, e.eventDate) FROM Event e")
+    List<EventSummaryDto> findAllSummaries();
 }
