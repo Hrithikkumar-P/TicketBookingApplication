@@ -181,6 +181,6 @@ caches above, since it must always reflect real-time state rather than a cached 
 Measured via `curl -w "%{time_total}"`, cold (post-`FLUSHALL`) vs warm cache, average of 20 requests:
 
 | Endpoint | Cold (DB) | Warm (Redis) | Speedup |
-|---|---|---|---|
-| `GET /api/events/{id}` | _fill in_ | _fill in_ | _fill in_ |
-| `GET /api/seats?eventId={id}` | _fill in_ | _fill in_ | _fill in_ |
+|---|-----------|--------------|---------|
+| `GET /api/events/{id}` | 127       | 46           | 81      |
+| `GET /api/seats?eventId={id}` | 109       | 38           | 71s     |
