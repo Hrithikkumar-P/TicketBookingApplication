@@ -3,12 +3,17 @@ package com.hk.ticketbooking.app.service;
 import com.hk.ticketbooking.app.dto.EventRequestDto;
 import com.hk.ticketbooking.app.dto.EventResponseDto;
 import com.hk.ticketbooking.app.dto.PageResponse;
+import com.hk.ticketbooking.app.exceptions.InvalidDateRangeException;
 import com.hk.ticketbooking.app.exceptions.ResourceNotFoundException;
 import com.hk.ticketbooking.app.mapper.EventMapper;
 import com.hk.ticketbooking.app.model.Event;
 import com.hk.ticketbooking.app.repository.EventRepository;
 import com.hk.ticketbooking.app.repository.specs.EventSpecifications;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.annotations.Cache;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -26,10 +31,13 @@ public class EventServiceImpl implements EventService{
 
     private final EventRepository eventRepository;
     private final EventMapper eventMapper;
+    private final EventCacheService eventCacheService;
+    private final SeatAvailabilityService seatAvailabilityService;
     private final String NO_EVENTS_FOUND_MESSAGE = "Event lookup failed: id={} not found";
 
     @Override
     @Transactional
+    @CacheEvict(value = "eventCatalog", allEntries = true)
     public EventResponseDto create(EventRequestDto dto){
         log.info("Creating event: name={}, city={}",dto.getName(),dto.getCity());
         Event event = eventMapper.toEntity(dto);
@@ -42,13 +50,12 @@ public class EventServiceImpl implements EventService{
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "eventById", key = "#id")
     public EventResponseDto getById(Long id){
-        Event event = eventRepository.findById(id).orElseThrow(() ->{
-                log.warn(NO_EVENTS_FOUND_MESSAGE, id);
-        return new ResourceNotFoundException("Event not found with ID:" + id);
-        });
-
-        return eventMapper.toResponseDto(event);
+        EventResponseDto dto = eventCacheService.getCachedStaticEvent(id);
+        long liveAvailable = seatAvailabilityService.getAvailableSeatCount(id);
+        dto.setAvailableSeats((int) liveAvailable);
+        return dto;
     }
 
     @Override
@@ -60,6 +67,10 @@ public class EventServiceImpl implements EventService{
 
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "eventById", key = "#id"),
+            @CacheEvict(value = "eventCatalog", allEntries = true)
+    })
     public EventResponseDto update(Long id, EventRequestDto dto){
         Event existingEvent = eventRepository.findById(id).orElseThrow(() ->{
             log.warn(NO_EVENTS_FOUND_MESSAGE,id);
@@ -72,6 +83,10 @@ public class EventServiceImpl implements EventService{
 
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "eventById", key = "#id"),
+            @CacheEvict(value = "eventCatalog", allEntries = true)
+    })
     public void delete(Long id){
         Event event = eventRepository.findById(id).orElseThrow(() -> {
             log.warn(NO_EVENTS_FOUND_MESSAGE,id);
@@ -83,7 +98,14 @@ public class EventServiceImpl implements EventService{
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "eventCatalog", key = "#city + ':' + #fromDate + ':' + #toDate + ':' + #pageable.pageNumber + ':' + #pageable.pageSize + ':' + #pageable.sort")
     public PageResponse<EventResponseDto> getAll(String city, LocalDateTime fromDate, LocalDateTime toDate, Pageable pageable){
+
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)){
+            throw new InvalidDateRangeException("fromDate must not be after toDate");
+        }
+
+        log.debug("Cache miss — loading event catalog from DB, city={}", city);
         log.info("Listing all the Events by page wise at {} in {} between {} and {}",
                 LocalDateTime.now(),city,fromDate,toDate);
         Specification<Event> spec = Specification

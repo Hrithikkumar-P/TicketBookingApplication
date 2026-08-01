@@ -1,4 +1,4 @@
-package repository;
+package com.hk.ticketbooking.app.repository;
 
 import com.hk.ticketbooking.app.dto.EventSummaryDto;
 import com.hk.ticketbooking.app.model.Event;
@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
-import java.util.List;com.hk.ticketbooking.app.
+import java.util.List;
 
 public interface EventRepository extends JpaRepository<Event, Long>, JpaSpecificationExecutor<Event> {
 

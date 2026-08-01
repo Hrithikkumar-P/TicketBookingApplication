@@ -1,6 +1,6 @@
 package com.hk.ticketbooking.app.model;
 
-import com.hk.ticketbooking.app.model.enums.SeatStatus;
+import com.hk.ticketbooking.app.model.enums.BookingStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
@@ -37,7 +37,7 @@ public class Booking {
     // PENDING, CONFIRMED, CANCELLED
     @NotNull
     @Enumerated(EnumType.STRING)
-    private SeatStatus status;
+    private BookingStatus status;
 
     @CreationTimestamp
     private LocalDateTime bookedAt;

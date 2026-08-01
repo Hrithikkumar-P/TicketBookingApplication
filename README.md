@@ -160,3 +160,27 @@ All errors return a consistent shape:
 | `prod` | Production | Quiet logging, `ddl-auto: validate`, credentials via env vars |
  
 Activate with `--spring.profiles.active=<profile>` or the `SPRING_PROFILES_ACTIVE` env var.
+
+
+## Caching
+
+Redis-backed caching using the cache-aside pattern, applied to:
+
+| Cache name | Data | TTL | Evicted on |
+|---|---|---|---|
+| `eventById` | Single event details | 30 min | Event update/delete |
+| `eventCatalog` | Paginated/filtered event listings | 15 min | Any event create/update/delete |
+| `seatsByEvent` | Seat list for an event | 5 min | Seat create/update/delete |
+
+Live seat availability (`availableSeats` on event responses) is tracked separately via
+an atomic Redis counter (`INCR`/`DECR`), intentionally decoupled from the TTL-based
+caches above, since it must always reflect real-time state rather than a cached snapshot.
+
+### Performance impact
+
+Measured via `curl -w "%{time_total}"`, cold (post-`FLUSHALL`) vs warm cache, average of 20 requests:
+
+| Endpoint | Cold (DB) | Warm (Redis) | Speedup |
+|---|---|---|---|
+| `GET /api/events/{id}` | _fill in_ | _fill in_ | _fill in_ |
+| `GET /api/seats?eventId={id}` | _fill in_ | _fill in_ | _fill in_ |
